@@ -1,0 +1,42 @@
+# Calico の導入の指示（tigera-operator が読む）。
+# 元は、Calico v3.33.1 の manifests/custom-resources.yaml（iptables 版）。
+# 変更点は 1 つ: encapsulation を VXLANCrossSubnet から VXLAN にした。
+#   理由: worker 2 台は同じサブネットにある。CrossSubnet だと、同じサブネットの
+#   ノード同士では包まずに送る。VPC は Pod の IP を知らないので、常に包む。
+# cidr は、kubeadm init の --pod-network-cidr と同じ値にする。
+# 参考: https://docs.tigera.io/calico/latest/reference/installation/api
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    ipPools:
+      - name: default-ipv4-ippool
+        blockSize: 26
+        cidr: 192.168.0.0/16
+        encapsulation: VXLAN
+        natOutgoing: Enabled
+        nodeSelector: all()
+
+---
+# Calico のリソースを API で扱う追加機能
+apiVersion: operator.tigera.io/v1
+kind: APIServer
+metadata:
+  name: default
+spec: {}
+
+---
+# 通信の記録を集める機能（必須ではない）
+apiVersion: operator.tigera.io/v1
+kind: Goldmane
+metadata:
+  name: default
+
+---
+# 通信の記録を画面で見る機能（必須ではない）
+apiVersion: operator.tigera.io/v1
+kind: Whisker
+metadata:
+  name: default
