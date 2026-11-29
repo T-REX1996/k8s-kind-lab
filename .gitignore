@@ -10,6 +10,25 @@ secrets/
 kubeconfig
 *.kubeconfig
 
+# kubeadm が作る身分証明のファイル（鍵が入っている）
+admin.conf
+super-admin.conf
+kubelet.conf
+controller-manager.conf
+scheduler.conf
+bootstrap-kubelet.conf
+.kube/
+
+# kubeadm が作る証明書と鍵（/etc/kubernetes/pki をコピーした場合に備える）
+pki/
+*.crt
+*.csr
+sa.pub
+
+# 参加用コマンド（トークンが入る）を保存したファイル
+join-command*
+kubeadm-join*
+
 # OS / エディタ
 .DS_Store
 .idea/
