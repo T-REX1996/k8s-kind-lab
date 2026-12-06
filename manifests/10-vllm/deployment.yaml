@@ -1,0 +1,101 @@
+# vLLM（CPU 版）を worker-2 で 1 つ動かす。
+# モデルの保存先は、まず emptyDir（Pod が消えると中身も消える）。あとで PVC に置き換える。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  namespace: vllm
+  labels:
+    app: vllm
+spec:
+  replicas: 1
+  # 古い Pod を消してから新しい Pod を作る。2 つ同時に動かすメモリがないため。
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: vllm
+  template:
+    metadata:
+      labels:
+        app: vllm
+    spec:
+      # メモリを増やした worker-2 に置く。ノードには、先に自分でラベルを付ける。
+      #   kubectl label node <worker-2 のノード名> workload=llm
+      # kubernetes.io/hostname の値はプロジェクト ID を含む長い名前なので、公開するファイルには書かない。
+      nodeSelector:
+        workload: llm
+      # Service の情報を、環境変数として自動で入れない。
+      # "vllm" という名前の Service を作ると VLLM_PORT が入り、vLLM 自身の設定とぶつかるため。
+      enableServiceLinks: false
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai-cpu:v0.34.0-x86_64
+          # イメージの ENTRYPOINT が "vllm serve" なので、その後ろだけを書く。
+          args:
+            - Qwen/Qwen2.5-0.5B-Instruct
+            - --dtype=bfloat16
+            - --max-model-len=4096
+            - --kv-cache-memory-bytes=2147483648 # 2GiB
+            # torch.compile を使わない。このノードでは起動時の事前コンパイルが長く、
+            # 15 分の startupProbe に間に合わなかったため。推論は遅くなる可能性がある。
+            - --enforce-eager
+          ports:
+            - name: http
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: "2"
+              memory: 6Gi
+            limits:
+              cpu: "4"
+              memory: 10Gi
+          # vLLM の CPU 版の公式手順にある権限。コンテナの制限をゆるめるので、学習用の環境で使う。
+          securityContext:
+            seccompProfile:
+              type: Unconfined
+            capabilities:
+              add: ["SYS_NICE"]
+          volumeMounts:
+            - name: model-cache
+              mountPath: /root/.cache/huggingface
+            - name: shm
+              mountPath: /dev/shm
+            # Triton のコンパイル結果。最初のリクエストで 100 秒以上かかるので、コンテナが
+            # 作り直されても消えないよう、emptyDir に置く（Pod ごと消えると、また作り直し）。
+            - name: triton-cache
+              mountPath: /root/.triton/cache
+          # 起動（モデルの取得と読み込み）を最大 30 分待つ。成功するまで、下の 2 つは動かない。
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 180
+          # 失敗している間は、Service の振り分け先から外す。
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          # 失敗が続いたら、コンテナを作り直す。
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+      volumes:
+        # モデルと Triton のキャッシュは PVC に置く（worker-2 のディレクトリ。Pod を作り直しても残る）。
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: vllm-models
+        - name: triton-cache
+          persistentVolumeClaim:
+            claimName: vllm-triton
+        # 共有メモリ。使った分は、コンテナのメモリの上限に含まれる。
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi

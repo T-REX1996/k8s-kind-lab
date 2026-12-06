@@ -1,0 +1,5 @@
+# vLLM をまとめて置く Namespace。
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vllm
