@@ -62,7 +62,7 @@ variable "nodes" {
     "k8s-worker-2" = {
       role         = "worker"
       subnet       = "worker"
-      machine_type = "e2-medium"
+      machine_type = "e2-standard-4" # vLLM を載せるノード。メモリ 16GB
       disk_size_gb = 50
       disk_type    = "pd-balanced"
     }
