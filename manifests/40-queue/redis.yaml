@@ -23,7 +23,13 @@ spec:
       containers:
         - name: redis
           image: redis:8.12.2-alpine
-          args: ["redis-server", "--appendonly", "yes"]
+          args: ["redis-server", "--appendonly", "yes", "--requirepass", "$(REDISCLI_AUTH)"]
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
           volumeMounts:
             - name: data
               mountPath: /data
