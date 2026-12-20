@@ -1,0 +1,28 @@
+# 入口から来た通信を、パスで app-a と app-b に振り分ける
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: demo
+  namespace: default
+spec:
+  hosts:
+  - "*"
+  gateways:
+  - demo-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /a
+    route:
+    - destination:
+        host: app-a
+        port:
+          number: 80
+  - match:
+    - uri:
+        prefix: /b
+    route:
+    - destination:
+        host: app-b
+        port:
+          number: 80

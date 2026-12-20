@@ -62,14 +62,24 @@ spec:
             - name: shm
               mountPath: /dev/shm
             # Triton のコンパイル結果。最初のリクエストで 100 秒以上かかるので、コンテナが
-            # 作り直されても消えないよう、emptyDir に置く（Pod ごと消えると、また作り直し）。
+            # 作り直されても消えないよう、PVC に置く（Pod を作り直しても残る）。
             - name: triton-cache
               mountPath: /root/.triton/cache
           # 起動（モデルの取得と読み込み）を最大 30 分待つ。成功するまで、下の 2 つは動かない。
           startupProbe:
-            httpGet:
-              path: /health
-              port: http
+            # 実際に 1 回推論させる。Triton のコンパイルが終わるまで、Ready にしない。
+            exec:
+              command:
+                - curl
+                - -sf
+                - -o
+                - /dev/null
+                - http://127.0.0.1:8000/v1/completions
+                - -H
+                - "Content-Type: application/json"
+                - -d
+                - '{"model":"Qwen/Qwen2.5-0.5B-Instruct","prompt":"Hello","max_tokens":2}'
+            timeoutSeconds: 600
             periodSeconds: 10
             failureThreshold: 180
           # 失敗している間は、Service の振り分け先から外す。
