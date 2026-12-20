@@ -1,0 +1,9 @@
+# default namespace は、mTLS でない通信を受け付けない
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: default
+spec:
+  mtls:
+    mode: STRICT

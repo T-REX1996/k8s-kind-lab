@@ -1,0 +1,16 @@
+# 入口のEnvoy(istio-ingressgateway)が、80番でHTTPを受け付ける
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: demo-gateway
+  namespace: default
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+    - "*"
