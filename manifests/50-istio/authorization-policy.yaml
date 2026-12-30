@@ -1,0 +1,36 @@
+# app-a への通信を、入口の Envoy からの GET /a だけに絞る。
+# ALLOW のポリシーが 1 つでもある Pod は、どれにも当てはまらない通信を断る。
+# 複数の ALLOW は、どれか 1 つに当てはまれば通る。
+#
+# 1 つ目: 許可する条件が何もない。これだけだと、app-a は誰からも呼べない
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-nothing-app-a
+  namespace: default
+spec:
+  selector:
+    matchLabels:
+      app: app-a
+---
+# 2 つ目: 入口の Envoy（証明書の名前で照合）の、GET /a だけを許可する。
+# from と to が同じ項目の中にあるので、両方を満たしたときだけ通る（AND）
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-ingress-to-app-a
+  namespace: default
+spec:
+  selector:
+    matchLabels:
+      app: app-a
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals:
+        - cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account
+    to:
+    - operation:
+        methods: ["GET"]
+        paths: ["/a"]
