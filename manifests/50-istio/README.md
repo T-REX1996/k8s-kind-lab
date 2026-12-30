@@ -28,6 +28,22 @@ kubectl rollout restart deployment app-a app-b web -n default
 
 重みとタイムアウトは実験用のため、このYAMLには含めていない。
 
+## AuthorizationPolicy（`authorization-policy.yaml`）
+
+`app-a` への通信を、入口の Envoy からの `GET /a` だけに絞る。
+
+| 内容 | 結果 |
+| --- | --- |
+| 許可する条件のないポリシーだけを入れて、入口経由で `/a` | 403（`RBAC: access denied`） |
+| 同じとき、`app-b`（ポリシーなし）へ `/b` | 200 |
+| 入口の Envoy を許可 | `/a` が 200（設定の反映まで数秒かかり、最初の 1 回は 403） |
+| サイドカー付きの別の Pod（`default`）から `app-a` を直接 | 403 |
+| `GET /a`、`POST /a`、`GET /a/x` を各 10 回 | 200、403、403 |
+
+サイドカーのない Pod からの接続が `000` になるのは mTLS（`STRICT`）で、身分証がある相手を `403` で断るのが AuthorizationPolicy。
+
+ポリシーは、通信が届く先の Pod に付く。`/a` の一部を `app-b` に送る重みが残っていると、`app-b` に届いた分は、`app-a` のポリシーを素通りして 200 になる（実験中に起きた）。
+
 ## 注意
 
 - `STRICT` にした namespace には、サイドカーのない入口（Contour の Ingress）からは届かない想定（未確認）
