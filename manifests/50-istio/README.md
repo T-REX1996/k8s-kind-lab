@@ -14,7 +14,10 @@ kubectl label namespace default istio-injection=enabled
 kubectl rollout restart deployment app-a app-b web -n default
 ```
 
-このディレクトリのYAMLを `kubectl apply -f` で適用する。
+このディレクトリのYAMLを `kubectl apply -f` で適用した。
+
+2027-01-02 から、このディレクトリは Argo CD の Application `istio-config` が配っている（自動 Sync と `SELF HEAL` はオン、`PRUNE` はオフ）。
+手で `kubectl apply` していたリソースは、Sync で「引き取った」だけで、作り直されていない。詳しくは `../60-argocd/README.md`。
 
 ## 確認したこと
 
