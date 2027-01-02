@@ -22,9 +22,9 @@ spec:
           image: ghcr.io/t-rex1996/hello-go:v1
           env:
             - name: MESSAGE
-              value: "hello from Argo CD (v2)"
+              value: "hello from Argo CD"
             - name: VERSION
-              value: "v2"
+              value: "v1"
             - name: TICK_SECONDS
               value: "30"
           ports:
