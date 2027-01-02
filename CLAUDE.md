@@ -14,7 +14,7 @@ Google Cloud の VM に kubeadm で K8s を作って学ぶ学習用リポジト�
 - CNI: 未定（Flannel、Calico、Cilium などから選ぶ）
 - Terraform: 1.17.2（2026-11-22 に Mac へ導入。公式の SHA256 を照合済み）
 - gcloud: 594.0.0（2026-11-22 に Mac へ導入）
-- Argo CD: 未定
+- Argo CD: v3.6.7（2027-01-02 に導入。公式のリリースで確認）
 - Istio: 未定（sidecar か ambient かも未定）
 - vLLM（CPU 版イメージ）: 未定
 - Agent Substrate: 未定
